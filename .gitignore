@@ -1,0 +1,16 @@
+# System / IDE folders
+.gemini/
+.agents/
+.vscode/
+.idea/
+
+# Python caching
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Local environments
+.env
+venv/
+env/

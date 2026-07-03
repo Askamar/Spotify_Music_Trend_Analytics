@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spotify Music Analytics - Interactive Dashboard</title>
+    <meta name="description" content="In-depth interactive analysis of Spotify music trends, top artists, track popularity, and audio feature distributions. Explore acoustic relationships and streaming metrics.">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Tailwind CSS replacement: custom stylesheet style.css -->
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- PapaParse for CSV parsing -->
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="logo-area">
+                <i class="fa-brands fa-spotify logo-icon"></i>
+                <span class="logo-text">Spotify<span class="text-accent">Stats</span></span>
+            </div>
+            
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active" id="nav-dashboard">
+                    <i class="fa-solid fa-chart-line"></i> Dashboard
+                </a>
+                <a href="#section-table" class="nav-item" id="nav-data">
+                    <i class="fa-solid fa-list"></i> Track Explorer
+                </a>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <span class="version">v1.0.0</span>
+            </div>
+        </aside>
+        
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="header">
+                <div class="header-title-area">
+                    <h1 class="main-heading">Spotify Music Trend Analytics</h1>
+                    <p class="subtitle">Exploring listening patterns, popularity metrics, and acoustic relationships</p>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-primary" id="btn-refresh-data">
+                        <i class="fa-solid fa-arrows-rotate"></i> Reload Dataset
+                    </button>
+                </div>
+            </header>
+            
+            <!-- Filters Section -->
+            <section class="filters-card card" aria-label="Dashboard Filters">
+                <div class="filter-group-header">
+                    <i class="fa-solid fa-filter filter-icon"></i>
+                    <h2>Interactive Controls & Filters</h2>
+                </div>
+                <div class="filters-grid">
+                    <div class="filter-item">
+                        <label for="filter-artist">Search Artist</label>
+                        <div class="input-with-icon">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="filter-artist" placeholder="Enter artist name...">
+                        </div>
+                    </div>
+                    
+                    <div class="filter-item">
+                        <label for="filter-genre">Genre</label>
+                        <div class="select-wrapper">
+                            <select id="filter-genre">
+                                <option value="All">All Genres</option>
+                                <!-- Dynamic options will be loaded here -->
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="filter-item">
+                        <label for="filter-year">Release Year Range: <span id="year-range-display">2018 - 2025</span></label>
+                        <div class="slider-container">
+                            <input type="range" id="filter-year-min" min="2018" max="2025" value="2018" class="slider">
+                            <input type="range" id="filter-year-max" min="2018" max="2025" value="2025" class="slider">
+                        </div>
+                    </div>
+                    
+                    <div class="filter-action-item">
+                        <button class="btn btn-outline w-100" id="btn-clear-filters">
+                            <i class="fa-solid fa-filter-circle-xmark"></i> Clear Filters
+                        </button>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Metrics Cards Grid -->
+            <section class="metrics-grid" aria-label="Key Summary Metrics">
+                <div class="metric-card card glass">
+                    <div class="metric-icon-wrapper bg-soft-green">
+                        <i class="fa-solid fa-music"></i>
+                    </div>
+                    <div class="metric-info">
+                        <span class="metric-label">Total Tracks</span>
+                        <h3 class="metric-value" id="metric-total-tracks">-</h3>
+                    </div>
+                </div>
+                
+                <div class="metric-card card glass">
+                    <div class="metric-icon-wrapper bg-soft-purple">
+                        <i class="fa-solid fa-users"></i>
+                    </div>
+                    <div class="metric-info">
+                        <span class="metric-label">Top Artist</span>
+                        <h3 class="metric-value text-truncate" id="metric-top-artist">-</h3>
+                    </div>
+                </div>
+                
+                <div class="metric-card card glass">
+                    <div class="metric-icon-wrapper bg-soft-orange">
+                        <i class="fa-solid fa-fire"></i>
+                    </div>
+                    <div class="metric-info">
+                        <span class="metric-label">Avg Popularity</span>
+                        <h3 class="metric-value" id="metric-avg-popularity">-</h3>
+                    </div>
+                </div>
+                
+                <div class="metric-card card glass">
+                    <div class="metric-icon-wrapper bg-soft-blue">
+                        <i class="fa-solid fa-bolt"></i>
+                    </div>
+                    <div class="metric-info">
+                        <span class="metric-label">Avg Danceability</span>
+                        <h3 class="metric-value" id="metric-avg-dance">-</h3>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Charts Section Row 1 -->
+            <section class="charts-row" aria-label="Primary Visualizations">
+                <!-- Top Tracks Bar Chart -->
+                <div class="chart-card card glass chart-large">
+                    <div class="chart-header">
+                        <h3><i class="fa-solid fa-ranking-star text-accent"></i> Top Streamed Tracks (Millions)</h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="chart-top-tracks"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Audio Feature Radar Chart -->
+                <div class="chart-card card glass chart-small">
+                    <div class="chart-header">
+                        <h3><i class="fa-solid fa-compass text-accent"></i> Audio Profile (Average)</h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="chart-audio-radar"></canvas>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Charts Section Row 2 -->
+            <section class="charts-row" aria-label="Secondary Visualizations">
+                <!-- Genre Doughnut Chart -->
+                <div class="chart-card card glass chart-small">
+                    <div class="chart-header">
+                        <h3><i class="fa-solid fa-compact-disc text-accent"></i> Genre Distribution</h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="chart-genre-pie"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Scatter Plot Correlation -->
+                <div class="chart-card card glass chart-large">
+                    <div class="chart-header">
+                        <h3><i class="fa-solid fa-chart-scatter text-accent"></i> Danceability vs. Energy Correlation</h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="chart-scatter-correlation"></canvas>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Charts Section Row 3 -->
+            <section class="charts-row" aria-label="Temporal Visualizations">
+                <!-- Line Chart Listening Trends -->
+                <div class="chart-card card glass w-100">
+                    <div class="chart-header">
+                        <h3><i class="fa-solid fa-timeline text-accent"></i> Music Trends Over Years (2018 - 2025)</h3>
+                    </div>
+                    <div class="chart-container-large">
+                        <canvas id="chart-trends-line"></canvas>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Track Data Table Section -->
+            <section class="table-section card glass" id="section-table" aria-label="Track Data Table">
+                <div class="table-header">
+                    <div>
+                        <h2>Track Explorer & Audio Features Table</h2>
+                        <p class="table-subtitle">Explore and sort individual tracks, showing key popularity and acoustic values.</p>
+                    </div>
+                    <div class="table-search">
+                        <div class="input-with-icon">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="table-search-input" placeholder="Search track, artist or album...">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="table-responsive">
+                    <table class="data-table" id="tracks-table">
+                        <thead>
+                            <tr>
+                                <th class="sortable" data-sort="track_name">Track <i class="fa-solid fa-sort"></i></th>
+                                <th class="sortable" data-sort="artists">Artist <i class="fa-solid fa-sort"></i></th>
+                                <th class="sortable" data-sort="album_name">Album <i class="fa-solid fa-sort"></i></th>
+                                <th class="sortable" data-sort="genre">Genre <i class="fa-solid fa-sort"></i></th>
+                                <th class="sortable" data-sort="release_year">Year <i class="fa-solid fa-sort"></i></th>
+                                <th class="sortable" data-sort="popularity">Popularity <i class="fa-solid fa-sort"></i></th>
+                                <th class="sortable" data-sort="streams_millions">Streams (M) <i class="fa-solid fa-sort"></i></th>
+                                <th>Danceability</th>
+                                <th>Energy</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body">
+                            <!-- Rows will be injected dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="table-pagination" id="table-pagination">
+                    <span class="pagination-info" id="pagination-info">Showing 0 of 0 entries</span>
+                    <div class="pagination-buttons">
+                        <button class="btn btn-outline btn-sm" id="btn-prev-page"><i class="fa-solid fa-chevron-left"></i> Previous</button>
+                        <button class="btn btn-outline btn-sm" id="btn-next-page">Next <i class="fa-solid fa-chevron-right"></i></button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+    
+    <!-- Main Script -->
+    <script src="app.js"></script>
+</body>
+</html>
