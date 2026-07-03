@@ -26,6 +26,7 @@ let charts = {
 document.addEventListener("DOMContentLoaded", () => {
     loadDataset();
     setupEventListeners();
+    loadPowerBIFrame();
 });
 
 // Load and Parse CSV Data
@@ -147,6 +148,67 @@ function setupEventListeners() {
             renderTable();
         }
     });
+
+    // Navigation Toggling
+    const navDashboard = document.getElementById("nav-dashboard");
+    const navPowerBI = document.getElementById("nav-powerbi");
+    const webView = document.getElementById("web-dashboard-view");
+    const powerbiView = document.getElementById("powerbi-view");
+    
+    navDashboard.addEventListener("click", (e) => {
+        e.preventDefault();
+        navDashboard.classList.add("active");
+        navPowerBI.classList.remove("active");
+        webView.classList.remove("hidden");
+        powerbiView.classList.add("hidden");
+    });
+    
+    navPowerBI.addEventListener("click", (e) => {
+        e.preventDefault();
+        navPowerBI.classList.add("active");
+        navDashboard.classList.remove("active");
+        powerbiView.classList.remove("hidden");
+        webView.classList.add("hidden");
+        
+        loadPowerBIFrame();
+    });
+    
+    // Connect Power BI Action
+    document.getElementById("btn-connect-powerbi").addEventListener("click", () => {
+        const url = prompt("Please paste your Power BI Public Embed Link (starts with https://app.powerbi.com/view...):");
+        if (url) {
+            if (url.startsWith("https://app.powerbi.com/view") || url.startsWith("<iframe")) {
+                let cleanUrl = url;
+                // If they pasted the whole iframe code, extract the src URL
+                if (url.startsWith("<iframe")) {
+                    const match = url.match(/src="([^"]+)"/);
+                    if (match && match[1]) {
+                        cleanUrl = match[1];
+                    }
+                }
+                localStorage.setItem("spotify_powerbi_url", cleanUrl);
+                loadPowerBIFrame();
+            } else {
+                alert("Invalid URL. It must be a Power BI public view link (starts with https://app.powerbi.com/view).");
+            }
+        }
+    });
+}
+
+// Load the Power BI frame from localStorage if configured
+function loadPowerBIFrame() {
+    const savedUrl = localStorage.getItem("spotify_powerbi_url");
+    const iframe = document.getElementById("powerbi-iframe");
+    const placeholder = document.getElementById("powerbi-placeholder");
+    
+    if (savedUrl) {
+        iframe.src = savedUrl;
+        iframe.classList.remove("hidden");
+        placeholder.classList.add("hidden");
+    } else {
+        iframe.classList.add("hidden");
+        placeholder.classList.remove("hidden");
+    }
 }
 
 // Populate Genre Selector
